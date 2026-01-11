@@ -1,5 +1,5 @@
-import { Component, ElementRef, ViewChild, AfterViewInit, HostListener, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, ViewChild, AfterViewInit, HostListener, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { GameService } from '../../game.service';
 import { GameState, Player, Level } from '../../models/game.models';
 import { Observable, Subscription } from 'rxjs';
@@ -21,16 +21,23 @@ export class GameCanvasComponent implements AfterViewInit, OnDestroy {
   private ctx!: CanvasRenderingContext2D;
   private subs = new Subscription();
   private animationFrameId: number | null = null;
+  private isBrowser: boolean;
 
-  constructor(private gameService: GameService) {
+  constructor(
+    private gameService: GameService,
+    @Inject(PLATFORM_ID) platformId: Object
+  ) {
+    this.isBrowser = isPlatformBrowser(platformId);
     this.gameState$ = this.gameService.getGameState();
     this.player$ = this.gameService.getPlayer();
     this.level$ = this.gameService.getCurrentLevel();
   }
 
   ngAfterViewInit(): void {
-    this.ctx = this.canvasRef.nativeElement.getContext('2d')!;
-    this.startRenderLoop();
+    if (this.isBrowser) {
+      this.ctx = this.canvasRef.nativeElement.getContext('2d')!;
+      this.startRenderLoop();
+    }
   }
 
   ngOnDestroy(): void {
@@ -42,6 +49,7 @@ export class GameCanvasComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
+    if (!this.isBrowser) return;
     if (event.code === 'Space' || event.key === ' ' || event.code === 'ArrowUp' || event.key === 'ArrowUp') {
       console.log('Jump key pressed:', event.code);
       this.onJump();
@@ -122,13 +130,19 @@ export class GameCanvasComponent implements AfterViewInit, OnDestroy {
 
   private drawBackground(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, offsetX: number): void {
     const stripeWidth = 200;
+    const floorY = 560; // Standard floor level
     const startIdx = Math.floor(offsetX / stripeWidth);
     const endIdx = startIdx + Math.ceil(canvas.width / stripeWidth) + 1;
 
     for (let i = startIdx; i <= endIdx; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#ff0000' : '#ffffff';
-      ctx.fillRect(i * stripeWidth - offsetX, 0, stripeWidth, canvas.height);
+      // Only draw background stripes above the floor level to prevent "lines going down"
+      ctx.fillRect(i * stripeWidth - offsetX, 0, stripeWidth, floorY);
     }
+
+    // Draw solid black ground across the entire viewable area
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
   }
 }
 

@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { GameState, Level, Player, Obstacle } from './models/game.models';
 import { LevelsService } from './services/levels.service';
@@ -13,8 +14,14 @@ export class GameService {
 
   private lastTime: number = 0;
   private animationFrameId: number | null = null;
+  private isBrowser: boolean;
 
-  constructor(private levelsService: LevelsService) {}
+  constructor(
+    private levelsService: LevelsService,
+    @Inject(PLATFORM_ID) platformId: Object
+  ) {
+    this.isBrowser = isPlatformBrowser(platformId);
+  }
 
   getGameState(): Observable<GameState> {
     return this.gameState.asObservable();
@@ -29,6 +36,7 @@ export class GameService {
   }
 
   startGame(levelId: string): void {
+    if (!this.isBrowser) return;
     this.gameState.next(GameState.LOADING);
     this.levelsService.getLevel(levelId).subscribe({
       next: (level) => {
@@ -56,10 +64,13 @@ export class GameService {
       isDead: false,
       score: 0
     });
-    this.lastTime = performance.now();
+    if (this.isBrowser) {
+      this.lastTime = performance.now();
+    }
   }
 
   private startLoop(): void {
+    if (!this.isBrowser) return;
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
@@ -97,27 +108,20 @@ export class GameService {
           this.gameState.next(GameState.GAME_OVER);
           return;
         } else {
-          // Floor collision - be more lenient with the vertical threshold
-          const floorThreshold = 25; 
-          if (player.vy >= 0 && player.y + player.h <= obs.y + floorThreshold) {
+          // Platform collision logic
+          // If we are moving down and our feet are roughly near the top of the platform
+          // we snap to the top.
+          if (player.vy >= 0) {
             player.y = obs.y - player.h;
             player.vy = 0;
             player.isOnGround = true;
-          } else {
-            // Side collision with non-hazard (wall)
-            player.isDead = true;
-            this.gameState.next(GameState.GAME_OVER);
-            return;
           }
         }
       }
     }
 
-    // Death by falling
-    if (player.y > 1000) {
-      player.isDead = true;
-      this.gameState.next(GameState.GAME_OVER);
-    }
+    // Death by falling - disabled as per requirements for this level
+    // if (player.y > 1000) { ... }
 
     // Victory
     const lastObstacle = level.obstacles[level.obstacles.length - 1];
@@ -126,6 +130,16 @@ export class GameService {
     }
 
     player.score = Math.floor(player.x - 100);
+
+    // Global Safety Net: The player should never fall below the base floor level (560)
+    // Floor Y is 560, player height is 30, so player.y should be <= 530
+    const baseFloorY = 560;
+    if (player.y + player.h > baseFloorY) {
+        player.y = baseFloorY - player.h;
+        player.vy = 0;
+        player.isOnGround = true;
+    }
+
     this.player.next({ ...player });
   }
 
@@ -150,7 +164,7 @@ export class GameService {
 
   reset(): void {
     this.gameState.next(GameState.MENU);
-    if (this.animationFrameId) {
+    if (this.isBrowser && this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
   }

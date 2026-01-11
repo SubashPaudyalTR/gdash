@@ -1,0 +1,33 @@
+<div class="game-container" (mousedown)="onJump()" (touchstart)="onJump()">
+  <canvas #gameCanvas width="800" height="600"></canvas>
+  
+  <div class="overlay" *ngIf="(gameState$ | async) !== 'PLAYING'">
+    <div class="menu" *ngIf="(gameState$ | async) === 'MENU'">
+      <h1>YuVi Dash</h1>
+      <button (click)="onStart()">Start Game</button>
+    </div>
+    
+    <div class="loading" *ngIf="(gameState$ | async) === 'LOADING'">
+      <p>Loading Level...</p>
+    </div>
+    
+    <div class="game-over" *ngIf="(gameState$ | async) === 'GAME_OVER'">
+      <h1>Game Over!</h1>
+      <p>Score: {{ (player$ | async)?.score }}</p>
+      <button (click)="onStart()">Try Again</button>
+      <button (click)="onMenu()">Menu</button>
+    </div>
+    
+    <div class="victory" *ngIf="(gameState$ | async) === 'VICTORY'">
+      <h1>Victory!</h1>
+      <p>Final Score: {{ (player$ | async)?.score }}</p>
+      <button (click)="onStart()">Play Again</button>
+      <button (click)="onMenu()">Menu</button>
+    </div>
+  </div>
+  
+  <div class="hud" *ngIf="(gameState$ | async) === 'PLAYING'">
+    <span>Score: {{ (player$ | async)?.score }}</span>
+  </div>
+</div>
+

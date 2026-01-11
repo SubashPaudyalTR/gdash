@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11312.210 d18.3
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YuViDash.Domain", "YuViDash.Domain\YuViDash.Domain.csproj", "{79D42E69-C5C0-7CC1-1F1B-6270F0EA7664}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YuViDash.Api", "YuViDash.Api\YuViDash.Api.csproj", "{36948A11-CD07-89A6-436A-8D577A59AFEC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YuViDash.Tests", "YuViDash.Tests\YuViDash.Tests.csproj", "{4513C08A-689C-3AA5-A488-B142C3DD45F5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{79D42E69-C5C0-7CC1-1F1B-6270F0EA7664}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{79D42E69-C5C0-7CC1-1F1B-6270F0EA7664}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{79D42E69-C5C0-7CC1-1F1B-6270F0EA7664}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{79D42E69-C5C0-7CC1-1F1B-6270F0EA7664}.Release|Any CPU.Build.0 = Release|Any CPU
+		{36948A11-CD07-89A6-436A-8D577A59AFEC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{36948A11-CD07-89A6-436A-8D577A59AFEC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{36948A11-CD07-89A6-436A-8D577A59AFEC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{36948A11-CD07-89A6-436A-8D577A59AFEC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4513C08A-689C-3AA5-A488-B142C3DD45F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4513C08A-689C-3AA5-A488-B142C3DD45F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4513C08A-689C-3AA5-A488-B142C3DD45F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4513C08A-689C-3AA5-A488-B142C3DD45F5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,158 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { GameState, Level, Player, Obstacle } from './models/game.models';
+import { LevelsService } from './services/levels.service';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class GameService {
+  public gameState = new BehaviorSubject<GameState>(GameState.MENU);
+  public currentLevel = new BehaviorSubject<Level | null>(null);
+  public player = new BehaviorSubject<Player | null>(null);
+
+  private lastTime: number = 0;
+  private animationFrameId: number | null = null;
+
+  constructor(private levelsService: LevelsService) {}
+
+  getGameState(): Observable<GameState> {
+    return this.gameState.asObservable();
+  }
+
+  getCurrentLevel(): Observable<Level | null> {
+    return this.currentLevel.asObservable();
+  }
+
+  getPlayer(): Observable<Player | null> {
+    return this.player.asObservable();
+  }
+
+  startGame(levelId: string): void {
+    this.gameState.next(GameState.LOADING);
+    this.levelsService.getLevel(levelId).subscribe({
+      next: (level) => {
+        this.initGame(level);
+        this.gameState.next(GameState.PLAYING);
+        this.startLoop();
+      },
+      error: (err) => {
+        console.error('Failed to load level:', err);
+        this.gameState.next(GameState.MENU);
+      }
+    });
+  }
+
+  private initGame(level: Level): void {
+    this.currentLevel.next(level);
+    // Start player right on the first platform
+    this.player.next({
+      x: 100,
+      y: 530, // 560 (platform y) - 30 (player h)
+      w: 30,
+      h: 30,
+      vy: 0,
+      isOnGround: true,
+      isDead: false,
+      score: 0
+    });
+    this.lastTime = performance.now();
+  }
+
+  private startLoop(): void {
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+    }
+    this.lastTime = performance.now();
+    const loop = (time: number) => {
+      const dt = Math.min((time - this.lastTime) / 1000, 0.1); // Cap dt to prevent massive jumps
+      this.lastTime = time;
+
+      if (this.gameState.value === GameState.PLAYING) {
+        this.update(dt);
+      }
+
+      this.animationFrameId = requestAnimationFrame(loop);
+    };
+    this.animationFrameId = requestAnimationFrame(loop);
+  }
+
+  private update(dt: number): void {
+    const player = this.player.value;
+    const level = this.currentLevel.value;
+
+    if (!player || !level) return;
+
+    // Movement
+    player.x += level.playerSpeed * dt;
+    player.vy += level.gravity * dt;
+    player.y += player.vy * dt;
+
+    // Collision Detection
+    player.isOnGround = false;
+    for (const obs of level.obstacles) {
+      if (this.checkCollision(player, obs)) {
+        if (obs.hazard) {
+          player.isDead = true;
+          this.gameState.next(GameState.GAME_OVER);
+          return;
+        } else {
+          // Floor collision - be more lenient with the vertical threshold
+          const floorThreshold = 15; 
+          if (player.vy >= 0 && player.y + player.h <= obs.y + floorThreshold) {
+            player.y = obs.y - player.h;
+            player.vy = 0;
+            player.isOnGround = true;
+          } else {
+            // Side collision with non-hazard (wall)
+            player.isDead = true;
+            this.gameState.next(GameState.GAME_OVER);
+            return;
+          }
+        }
+      }
+    }
+
+    // Death by falling
+    if (player.y > 1000) {
+      player.isDead = true;
+      this.gameState.next(GameState.GAME_OVER);
+    }
+
+    // Victory
+    const lastObstacle = level.obstacles[level.obstacles.length - 1];
+    if (player.x > lastObstacle.x + lastObstacle.w) {
+      this.gameState.next(GameState.VICTORY);
+    }
+
+    player.score = Math.floor(player.x - 100);
+    this.player.next({ ...player });
+  }
+
+  private checkCollision(p: Player, o: Obstacle): boolean {
+    return p.x < o.x + o.w &&
+           p.x + p.w > o.x &&
+           p.y < o.y + o.h &&
+           p.y + p.h > o.y;
+  }
+
+  jump(): void {
+    const player = this.player.value;
+    const level = this.currentLevel.value;
+    if (player && level && player.isOnGround && !player.isDead) {
+      player.vy = level.jumpVelocity;
+      player.isOnGround = false;
+      this.player.next({ ...player });
+    } else {
+      console.log('Jump attempt failed:', { playerOnGround: player?.isOnGround, playerDead: player?.isDead });
+    }
+  }
+
+  reset(): void {
+    this.gameState.next(GameState.MENU);
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+    }
+  }
+}
+

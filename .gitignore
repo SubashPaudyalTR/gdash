@@ -1,0 +1,50 @@
+# .NET
+backend/**/bin/
+backend/**/obj/
+backend/**/*.user
+backend/**/*.suo
+backend/**/*.cache
+backend/**/packages/
+backend/**/*.dll
+backend/**/*.exe
+backend/**/*.pdb
+backend/**/*.log
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.vscode/
+frontend/*.log
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Docker
+postgres_data/
+
+# Environment
+.env
+*.local
+
+# Test Coverage
+**/coverage/
+**/TestResults/
+
+# Build artifacts
+**/out/
+**/build/

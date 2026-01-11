@@ -1,0 +1,70 @@
+version: '3.8'
+
+name: gdash
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: yuvidash-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: yuvdash
+      POSTGRES_USER: yuvdash
+      POSTGRES_PASSWORD: yuvdash
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+      TZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yuvdash -d yuvdash"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - yuvidash-network
+    profiles:
+      - gdash
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: YuViDash.Api/Dockerfile
+    container_name: yuvidash-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=yuvdash;Username=yuvdash;Password=yuvdash
+    ports:
+      - "5000:8080"
+    networks:
+      - yuvidash-network
+    profiles:
+      - gdash
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: yuvidash-frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "4200:4000"
+    networks:
+      - yuvidash-network
+    profiles:
+      - gdash
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  yuvidash-network:
+    driver: bridge

@@ -98,7 +98,7 @@ export class GameService {
           return;
         } else {
           // Floor collision - be more lenient with the vertical threshold
-          const floorThreshold = 15; 
+          const floorThreshold = 25; 
           if (player.vy >= 0 && player.y + player.h <= obs.y + floorThreshold) {
             player.y = obs.y - player.h;
             player.vy = 0;

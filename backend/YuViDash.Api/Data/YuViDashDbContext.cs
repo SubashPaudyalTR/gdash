@@ -33,7 +33,7 @@ public class YuViDashDbContext : DbContext
 
             entity.Property(e => e.PlayerName)
                 .HasColumnName("player_name")
-                .HasMaxLength(10)
+                .HasMaxLength(20)
                 .IsRequired();
 
             entity.Property(e => e.ScoreValue)
@@ -56,9 +56,9 @@ public class YuViDashDbContext : DbContext
             entity.HasIndex(e => new { e.LevelId, e.ScoreValue, e.CreatedAt })
                 .HasDatabaseName("idx_scores_ranking");
 
-            // Check constraint for alphanumeric player name
+            // Check constraint for alphanumeric player name (including spaces)
             entity.HasCheckConstraint("CK_PlayerName_Alphanumeric", 
-                "player_name ~ '^[A-Za-z0-9]+$'");
+                "player_name ~ '^[A-Za-z0-9 ]+$'");
 
             // Check constraint for non-negative score
             entity.HasCheckConstraint("CK_Score_NonNegative", 

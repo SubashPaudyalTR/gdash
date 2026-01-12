@@ -1,4 +1,4 @@
-# Frontend Status - YuVi Dash
+# Frontend Status - YuVi GDash
 
 ## Current Status: ✅ Scaffolded & Ready for Development
 

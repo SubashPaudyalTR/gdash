@@ -1,4 +1,4 @@
-# Build Error Resolution - YuVi Dash Backend
+# Build Error Resolution - YuVi GDash Backend
 
 ## Issue
 The YuViDash.Api project had 20 build errors due to missing NuGet packages and project references.

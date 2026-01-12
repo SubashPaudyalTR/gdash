@@ -37,8 +37,9 @@ public class LeaderboardController : ControllerBase
 
         var scores = await _context.Scores
             .Where(s => s.LevelId == levelId)
+            .GroupBy(s => s.PlayerName)
+            .Select(g => g.OrderByDescending(s => s.ScoreValue).First())
             .OrderByDescending(s => s.ScoreValue)
-            .ThenBy(s => s.CreatedAt)
             .Take(limit)
             .ToListAsync();
 
@@ -50,14 +51,26 @@ public class LeaderboardController : ControllerBase
             CreatedAt = score.CreatedAt
         }).ToList();
 
-        var total = scores.Count;
-
         return Ok(new LeaderboardResponse
         {
             LevelId = levelId,
-            Total = total,
+            Total = entries.Count,
             Entries = entries
         });
+    }
+
+    [HttpGet("player/{playerName}/highest")]
+    public async Task<ActionResult<int>> GetPlayerHighestScore(
+        string playerName,
+        [FromQuery] string levelId = "1")
+    {
+        var highestScore = await _context.Scores
+            .Where(s => s.PlayerName.ToLower() == playerName.ToLower() && s.LevelId == levelId)
+            .OrderByDescending(s => s.ScoreValue)
+            .Select(s => s.ScoreValue)
+            .FirstOrDefaultAsync();
+
+        return Ok(highestScore);
     }
 
     [HttpPost("scores")]
@@ -93,9 +106,6 @@ public class LeaderboardController : ControllerBase
             _context.Scores.Add(score);
             await _context.SaveChangesAsync();
 
-            // Prune to keep only top 10 scores for this level
-            await PruneScoresAsync(request.LevelId);
-
             // Calculate rank
             var rank = await CalculateRankAsync(score.Id, request.LevelId);
 
@@ -120,32 +130,6 @@ public class LeaderboardController : ControllerBase
         }
     }
 
-    private async Task PruneScoresAsync(string levelId)
-    {
-        // Get IDs of scores to delete (everything beyond top 10)
-        var scoresToDelete = await _context.Scores
-            .Where(s => s.LevelId == levelId)
-            .OrderByDescending(s => s.ScoreValue)
-            .ThenBy(s => s.CreatedAt)
-            .Skip(10)
-            .Select(s => s.Id)
-            .ToListAsync();
-
-        if (scoresToDelete.Any())
-        {
-            var scores = await _context.Scores
-                .Where(s => scoresToDelete.Contains(s.Id))
-                .ToListAsync();
-
-            _context.Scores.RemoveRange(scores);
-            await _context.SaveChangesAsync();
-
-            _logger.LogInformation(
-                "Pruned {Count} scores for level {LevelId}",
-                scoresToDelete.Count, levelId);
-        }
-    }
-
     private async Task<int> CalculateRankAsync(Guid scoreId, string levelId)
     {
         var score = await _context.Scores.FindAsync(scoreId);
@@ -156,8 +140,9 @@ public class LeaderboardController : ControllerBase
 
         var rank = await _context.Scores
             .Where(s => s.LevelId == levelId)
-            .Where(s => s.ScoreValue > score.ScoreValue ||
-                       (s.ScoreValue == score.ScoreValue && s.CreatedAt < score.CreatedAt))
+            .GroupBy(s => s.PlayerName)
+            .Select(g => g.Max(s => s.ScoreValue))
+            .Where(maxScore => maxScore > score.ScoreValue)
             .CountAsync();
 
         return rank + 1;

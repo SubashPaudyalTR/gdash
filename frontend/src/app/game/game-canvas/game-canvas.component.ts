@@ -17,6 +17,9 @@ export class GameCanvasComponent implements AfterViewInit, OnDestroy {
   gameState$: Observable<GameState>;
   player$: Observable<Player | null>;
   level$: Observable<Level | null>;
+  playerName$: Observable<string>;
+  highScore$: Observable<number>;
+  leaderboard$: Observable<any[]>;
   
   private ctx!: CanvasRenderingContext2D;
   private subs = new Subscription();
@@ -31,6 +34,14 @@ export class GameCanvasComponent implements AfterViewInit, OnDestroy {
     this.gameState$ = this.gameService.getGameState();
     this.player$ = this.gameService.getPlayer();
     this.level$ = this.gameService.getCurrentLevel();
+    this.playerName$ = this.gameService.playerName.asObservable();
+    this.highScore$ = this.gameService.highScore.asObservable();
+    this.leaderboard$ = this.gameService.leaderboard.asObservable();
+  }
+
+  updatePlayerName(event: Event): void {
+    const name = (event.target as HTMLInputElement).value;
+    this.gameService.setPlayerName(name);
   }
 
   ngAfterViewInit(): void {

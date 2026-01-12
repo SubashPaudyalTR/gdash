@@ -10,8 +10,8 @@ public class SubmitScoreRequest
 
     [Required]
     [MinLength(1)]
-    [MaxLength(10)]
-    [RegularExpression(@"^[A-Za-z0-9]+$", ErrorMessage = "Player name must contain only letters and numbers")]
+    [MaxLength(20)]
+    [RegularExpression(@"^[A-Za-z0-9 ]+$", ErrorMessage = "Player name must contain only letters, numbers, and spaces")]
     public string PlayerName { get; set; } = string.Empty;
 
     [Required]

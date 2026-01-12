@@ -1,6 +1,8 @@
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../environments/environment';
 import { GameState, Level, Player, Obstacle } from './models/game.models';
 import { LevelsService } from './services/levels.service';
 
@@ -11,16 +13,79 @@ export class GameService {
   public gameState = new BehaviorSubject<GameState>(GameState.MENU);
   public currentLevel = new BehaviorSubject<Level | null>(null);
   public player = new BehaviorSubject<Player | null>(null);
+  public playerName = new BehaviorSubject<string>('');
+  public highScore = new BehaviorSubject<number>(0);
+  public leaderboard = new BehaviorSubject<any[]>([]);
 
   private lastTime: number = 0;
   private animationFrameId: number | null = null;
   private isBrowser: boolean;
+  private apiUrl = `${environment.apiBaseUrl}/leaderboard`;
 
   constructor(
     private levelsService: LevelsService,
+    private http: HttpClient,
     @Inject(PLATFORM_ID) platformId: Object
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
+    if (this.isBrowser) {
+      const savedName = localStorage.getItem('playerName');
+      if (savedName) {
+        this.playerName.next(savedName);
+        this.loadHighScore(savedName);
+      }
+      this.loadLeaderboard();
+    }
+  }
+
+  setPlayerName(name: string): void {
+    this.playerName.next(name);
+    if (this.isBrowser) {
+      localStorage.setItem('playerName', name);
+    }
+    this.loadHighScore(name);
+  }
+
+  loadHighScore(name: string): void {
+    if (!name) return;
+    const encodedName = encodeURIComponent(name);
+    this.http.get<number>(`${this.apiUrl}/player/${encodedName}/highest`).subscribe({
+      next: (score) => {
+        this.highScore.next(score || 0);
+      },
+      error: (err) => console.error('Error loading high score:', err)
+    });
+  }
+
+  loadLeaderboard(): void {
+    this.http.get<any>(`${this.apiUrl}/top`).subscribe({
+      next: (res) => {
+        this.leaderboard.next(res.entries || []);
+      },
+      error: (err) => console.error('Error loading leaderboard:', err)
+    });
+  }
+
+  submitScore(score: number): void {
+    if (!this.isBrowser) return;
+    const name = this.playerName.value;
+    if (!name) return;
+
+    this.http.post(`${this.apiUrl}/scores`, {
+      levelId: '1',
+      playerName: name,
+      score: score
+    }).subscribe({
+      next: () => {
+        this.loadHighScore(name);
+        this.loadLeaderboard();
+      },
+      error: (err) => {
+        console.error('Error submitting score:', err);
+        // Even if submission fails, reload high score to stay in sync
+        this.loadHighScore(name);
+      }
+    });
   }
 
   getGameState(): Observable<GameState> {
@@ -106,6 +171,7 @@ export class GameService {
         if (obs.hazard) {
           player.isDead = true;
           this.gameState.next(GameState.GAME_OVER);
+          this.submitScore(player.score);
           return;
         } else {
           // Platform collision logic
@@ -127,6 +193,7 @@ export class GameService {
     const lastObstacle = level.obstacles[level.obstacles.length - 1];
     if (player.x > lastObstacle.x + lastObstacle.w) {
       this.gameState.next(GameState.VICTORY);
+      this.submitScore(player.score);
     }
 
     player.score = Math.floor(player.x - 100);

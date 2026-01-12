@@ -1,10 +1,10 @@
-# YuVi Dash
+# YuVi GDash
 
 A Geometry Dash-inspired auto-runner game built with Angular and .NET Core.
 
 ## Overview
 
-YuVi Dash is a side-scrolling platformer where players control a black square that automatically runs through a level filled with obstacles. Jump to avoid spikes and survive as long as possible to achieve a high score.
+YuVi GDash is a side-scrolling platformer where players control a black square that automatically runs through a level filled with obstacles. Jump to avoid spikes and survive as long as possible to achieve a high score.
 
 ### Features (Stage 1 MVP)
 - Single curated level with auto-runner mechanics
@@ -333,6 +333,6 @@ MIT
 
 ---
 
-**Game Name**: YuVi Dash  
+**Game Name**: YuVi GDash  
 **Version**: 1.0.0-alpha  
 **Status**: MVP Development

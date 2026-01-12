@@ -27,6 +27,25 @@ services:
     profiles:
       - gdash
 
+  liquibase:
+    image: liquibase/liquibase:4.25
+    container_name: yuvidash-liquibase
+    volumes:
+      - ./backend/YuViDash.Db/changelog:/liquibase/changelog
+    command: >
+      --url=jdbc:postgresql://postgres:5432/yuvdash
+      --changelog-file=db.changelog-master.xml
+      --username=yuvdash
+      --password=yuvdash
+      update
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - yuvidash-network
+    profiles:
+      - gdash
+
   api:
     build:
       context: ./backend
@@ -36,6 +55,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      liquibase:
+        condition: service_completed_successfully
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=yuvdash;Username=yuvdash;Password=yuvdash
@@ -58,8 +79,8 @@ services:
       - "4200:4000"
     networks:
       - yuvidash-network
-    profiles:
-      - gdash
+    # profiles:
+      # - gdash
 
 volumes:
   postgres_data:

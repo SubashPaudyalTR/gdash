@@ -1,4 +1,4 @@
-# YuVi Dash - Project Status
+# YuVi GDash - Project Status
 
 **Last Updated:** January 10, 2026, 9:16 PM EST  
 **Current Phase:** Backend Complete, Frontend Scaffolded  
